@@ -1,0 +1,45 @@
+
+import os
+from telegram import Update
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    MessageHandler,
+    ContextTypes,
+    filters
+)
+
+TOKEN = os.environ["BOT_TOKEN"]
+OWNER_ID = int(os.environ["OWNER_ID"])
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id == OWNER_ID:
+        await update.message.reply_text(
+            "Welcome to Video Saver Bot! 🎬\n\n"
+            "Send me an authorised video or video message."
+        )
+
+async def receive_video(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id != OWNER_ID:
+        return
+
+    message = update.message
+
+    if message.video:
+        await message.copy(chat_id=OWNER_ID)
+        await message.reply_text("Video received! 🎉")
+
+async def main():
+    app = Application.builder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.VIDEO, receive_video))
+    await app.initialize()
+    await app.start()
+    await app.updater.start_polling()
+
+    import asyncio
+    await asyncio.Event().wait()
+
+if __name__ == "__main__":
+    import asyncio
+    asyncio.run(main())
